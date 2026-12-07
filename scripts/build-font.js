@@ -46,7 +46,7 @@ const outDir = path.join(root, "dist");
 const { version } = JSON.parse(fs.readFileSync(path.join(root, "package.json")));
 const [major, minor, patch] = version.split(".");
 // Fixed release date keeps builds byte-identical; bump it with the version
-const released = Date.UTC(2026, 10, 4) / 1000;
+const released = Date.UTC(2026, 11, 7) / 1000;
 if (!fs.existsSync(outDir)) fs.mkdirSync(outDir, { recursive: true });
 
 // Polyfill: opentype.js Path methods return undefined, preventing chaining. Patching to return this.
@@ -88,9 +88,9 @@ const font = new opentype.Font({
   designer: "Planet Renox", designerURL: "https://stainfont.pages.dev/",
   manufacturer: "Planet Renox", manufacturerURL: "https://stainfont.pages.dev/",
   description: "Stain is a free, programmatic font inspired by Candara.",
-  copyright: "Dedicated to the public domain by Planet Renox under CC0 1.0 Universal.",
-  license: "This font is dedicated to the public domain under CC0 1.0 Universal. You may use, modify and distribute it for any purpose without permission or attribution.",
-  licenseURL: "https://creativecommons.org/publicdomain/zero/1.0/"
+  copyright: "Copyright 2025 The Stain Project Authors (https://github.com/PlanetRenox/StainFont)",
+  license: "This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://openfontlicense.org",
+  licenseURL: "https://openfontlicense.org"
 });
 
 // opentype.js always stamps head.modified with now and fontRevision with 1.0, so patch both and redo the checksums
