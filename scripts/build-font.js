@@ -1,8 +1,8 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+import zlib from "zlib";
 import opentype from "opentype.js";
-import ttf2woff2 from "ttf2woff2";
 import { glyphA, glypha } from "../src/glyphs/A.js";
 import { glyphB, glyphb } from "../src/glyphs/B.js";
 import { glyphC, glyphc } from "../src/glyphs/C.js";
@@ -104,7 +104,27 @@ otf.writeUInt32BE(0, head + 8);
 otf.writeUInt32BE(sum(otf, head, 56), rec + 4);
 otf.writeUInt32BE((0xB1B0AFBA - sum(otf, 0, otf.length)) >>> 0, head + 8);
 
-for (const [f, b] of [["Stain.otf", otf], ["Stain.woff2", ttf2woff2(otf)]]) {
+// WOFF2 is the same tables behind a compact directory, Brotli-compressed as one stream. Node has Brotli built in.
+const known = "cmapheadhheahmtxmaxpnameOS/2postcvt fpgmglyflocaprepCFF VORGEBDTEBLCgasphdmxkernLTSHPCLTVDMXvheavmtxBASEGDEFGPOSGSUBEBSCJSTFMATHCBDTCBLCCOLRCPALSVG sbixacntavarbdatblocbslncvarfdscfeatfmtxfvargvarhstyjustlcarmortmorxopbdproptrakZapfSilfGlatGlocFeatSill".match(/.{4}/g);
+const b128 = n => { const o = [n & 127]; while (n >>= 7) o.unshift(n & 127 | 128); return o; };
+const woff2 = sfnt => {
+  const n = sfnt.readUInt16BE(4), { constants: z } = zlib;
+  const tabs = [...Array(n)].map((_, i) => 12 + i * 16).map(r => ({ tag: sfnt.toString("latin1", r, r + 4), at: sfnt.readUInt32BE(r + 8), len: sfnt.readUInt32BE(r + 12) }));
+  const dir = Buffer.from(tabs.flatMap(({ tag, len }) => {
+    const k = known.indexOf(tag), raw = /glyf|loca/.test(tag) ? 192 : 0; // these two are stored as they are, untransformed
+    return [raw | (k < 0 ? 63 : k), ...(k < 0 ? Buffer.from(tag, "latin1") : []), ...b128(len)];
+  }));
+  const data = zlib.brotliCompressSync(Buffer.concat(tabs.map(t => sfnt.subarray(t.at, t.at + t.len))),
+    { params: { [z.BROTLI_PARAM_MODE]: z.BROTLI_MODE_FONT, [z.BROTLI_PARAM_QUALITY]: 11 } });
+  const h = Buffer.alloc(48), size = 48 + dir.length + data.length;
+  h.write("wOF2"); sfnt.copy(h, 4, 0, 4);
+  h.writeUInt32BE(size + 3 & ~3, 8); h.writeUInt16BE(n, 12);
+  h.writeUInt32BE(12 + 16 * n + tabs.reduce((s, t) => s + (t.len + 3 & ~3), 0), 16); // size once unpacked
+  h.writeUInt32BE(data.length, 20);
+  return Buffer.concat([h, dir, data, Buffer.alloc(-size & 3)]);
+};
+
+for (const [f, b] of [["Stain.otf", otf], ["Stain.woff2", woff2(otf)]]) {
   fs.writeFileSync(path.join(outDir, f), b);
   console.log(`Built ${path.join(outDir, f)}`);
 }
