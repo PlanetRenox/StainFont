@@ -18,4 +18,4 @@ To use Stain in your project without downloading, import it via CDN:
 
 ## License
 
-This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is in this repo, [OFL.txt](../OFL.txt), and is also available with a FAQ at https://openfontlicense.org. Versions up to 1.1.0 were released under CC0 and stay so.
+[CC0 1.0 Universal](../LICENSE). Use it however you want, no attribution needed.
