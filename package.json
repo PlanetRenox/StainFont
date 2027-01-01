@@ -7,6 +7,6 @@
     "build": "node scripts/build-font.js"
   },
   "dependencies": {
-    "opentype.js": "2.0.0"
+    "opentype.js": "2.0.2"
   }
 }
